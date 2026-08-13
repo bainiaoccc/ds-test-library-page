@@ -1,0 +1,1465 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>知书阁 · 图书馆管理系统</title>
+<style>
+  :root {
+    --primary: #4f46e5;
+    --primary-dark: #4338ca;
+    --primary-soft: #eef2ff;
+    --accent: #0ea5e9;
+    --success: #10b981;
+    --success-soft: #ecfdf5;
+    --warning: #f59e0b;
+    --warning-soft: #fffbeb;
+    --danger: #ef4444;
+    --danger-soft: #fef2f2;
+    --text: #1f2937;
+    --text-2: #6b7280;
+    --text-3: #9ca3af;
+    --border: #e5e7eb;
+    --bg: #f3f4f6;
+    --card: #ffffff;
+    --sidebar-bg: linear-gradient(180deg, #1e1b4b 0%, #312e81 60%, #3730a3 100%);
+    --radius: 14px;
+    --shadow: 0 1px 3px rgba(17, 24, 39, .06), 0 4px 16px rgba(17, 24, 39, .05);
+    --shadow-lg: 0 8px 30px rgba(17, 24, 39, .14);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+                 "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    overflow: hidden;
+  }
+
+  /* ===== 侧边栏 ===== */
+  .sidebar {
+    width: 232px;
+    flex-shrink: 0;
+    background: var(--sidebar-bg);
+    color: #c7d2fe;
+    display: flex;
+    flex-direction: column;
+    padding: 22px 14px;
+    gap: 4px;
+    overflow-y: auto;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 10px 22px;
+    color: #fff;
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: 1px;
+  }
+  .logo .logo-icon {
+    width: 38px; height: 38px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #818cf8, #38bdf8);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    box-shadow: 0 4px 12px rgba(79, 70, 229, .45);
+  }
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 11px 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 14.5px;
+    color: #a5b4fc;
+    transition: background .18s, color .18s;
+    user-select: none;
+    white-space: nowrap;
+  }
+  .nav-item:hover { background: rgba(255,255,255,.08); color: #e0e7ff; }
+  .nav-item.active {
+    background: rgba(255,255,255,.14);
+    color: #fff;
+    font-weight: 600;
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+  .nav-item .nav-icon { font-size: 17px; width: 22px; text-align: center; }
+  .nav-item .nav-badge {
+    margin-left: auto;
+    background: var(--danger);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    border-radius: 999px;
+    padding: 1px 7px;
+  }
+  .sidebar-foot {
+    margin-top: auto;
+    padding: 14px 10px 4px;
+    font-size: 12px;
+    color: #818cf8;
+    border-top: 1px solid rgba(255,255,255,.1);
+  }
+
+  /* ===== 主区域 ===== */
+  .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .topbar {
+    height: 62px;
+    flex-shrink: 0;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 26px;
+    gap: 16px;
+  }
+  .topbar h1 { font-size: 17px; font-weight: 600; }
+  .topbar .sub { color: var(--text-3); font-size: 12.5px; margin-top: 1px; }
+  .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 14px; }
+  .date-chip {
+    font-size: 13px;
+    color: var(--text-2);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 999px;
+  }
+  .admin-chip { display: flex; align-items: center; gap: 9px; }
+  .admin-avatar {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--primary), var(--accent));
+    color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 14px;
+  }
+  .admin-info .name { font-size: 13.5px; font-weight: 600; }
+  .admin-info .role { font-size: 11.5px; color: var(--text-3); }
+
+  .content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px 26px 40px;
+  }
+  .view { display: none; animation: fadeIn .22s ease; }
+  .view.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  /* ===== 统计卡片 ===== */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 16px;
+    margin-bottom: 22px;
+  }
+  .stat-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 18px 20px;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    border: 1px solid transparent;
+    transition: transform .15s, box-shadow .15s;
+  }
+  .stat-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+  .stat-icon {
+    width: 48px; height: 48px;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 23px;
+    flex-shrink: 0;
+  }
+  .stat-icon.i1 { background: var(--primary-soft); }
+  .stat-icon.i2 { background: var(--success-soft); }
+  .stat-icon.i3 { background: #eff6ff; }
+  .stat-icon.i4 { background: var(--warning-soft); }
+  .stat-icon.i5 { background: var(--danger-soft); }
+  .stat-value { font-size: 24px; font-weight: 700; line-height: 1.1; }
+  .stat-label { font-size: 12.5px; color: var(--text-2); margin-top: 4px; }
+  .stat-trend { font-size: 11.5px; color: var(--text-3); margin-top: 3px; }
+
+  .dash-cols { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; }
+  @media (max-width: 980px) { .dash-cols { grid-template-columns: 1fr; } }
+
+  /* ===== 面板 ===== */
+  .panel {
+    background: var(--card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .panel-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 16px 20px 12px;
+  }
+  .panel-head h3 { font-size: 15px; font-weight: 600; }
+  .panel-head .hint { font-size: 12px; color: var(--text-3); }
+  .panel-body { padding: 4px 20px 18px; }
+
+  .chart-row { display: flex; align-items: center; gap: 10px; margin: 9px 0; font-size: 13px; }
+  .chart-row .cname { width: 44px; color: var(--text-2); flex-shrink: 0; }
+  .chart-track { flex: 1; height: 12px; background: var(--bg); border-radius: 999px; overflow: hidden; }
+  .chart-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--primary), var(--accent));
+    min-width: 2px;
+    transition: width .4s ease;
+  }
+  .chart-row .cval { width: 34px; text-align: right; color: var(--text-2); font-variant-numeric: tabular-nums; }
+
+  .mini-list { list-style: none; }
+  .mini-list li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px dashed var(--border);
+    font-size: 13.5px;
+  }
+  .mini-list li:last-child { border-bottom: none; }
+  .mini-list .rank {
+    width: 22px; height: 22px;
+    border-radius: 6px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-size: 12px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .mini-list .rank.top { background: #fef3c7; color: #b45309; }
+  .mini-list .ml-main { flex: 1; min-width: 0; }
+  .mini-list .ml-title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mini-list .ml-sub { font-size: 12px; color: var(--text-3); margin-top: 2px; }
+  .mini-list .ml-count { font-weight: 700; color: var(--primary); font-size: 14px; }
+
+  /* ===== 工具栏 ===== */
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .search-box { position: relative; flex: 1 1 220px; min-width: 200px; max-width: 340px; }
+  .search-box .search-icon {
+    position: absolute; left: 12px; top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-3); font-size: 14px; pointer-events: none;
+  }
+  .search-box input {
+    width: 100%;
+    padding: 9px 12px 9px 34px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 13.5px;
+    background: var(--card);
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .search-box input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79,70,229,.12); }
+  select.filter {
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 13.5px;
+    background: var(--card);
+    color: var(--text);
+    outline: none;
+    cursor: pointer;
+  }
+  .toolbar .spacer { flex: 1; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 16px;
+    border: none;
+    border-radius: 10px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .15s, transform .1s, box-shadow .15s;
+    white-space: nowrap;
+  }
+  .btn:active { transform: scale(.97); }
+  .btn-primary { background: var(--primary); color: #fff; box-shadow: 0 3px 10px rgba(79,70,229,.3); }
+  .btn-primary:hover { background: var(--primary-dark); }
+  .btn-ghost { background: var(--card); color: var(--text-2); border: 1px solid var(--border); }
+  .btn-ghost:hover { color: var(--primary); border-color: var(--primary); }
+  .btn-sm { padding: 5px 11px; font-size: 12.5px; border-radius: 8px; }
+  .btn-success { background: var(--success); color: #fff; }
+  .btn-success:hover { background: #059669; }
+  .btn-danger { background: #fff; color: var(--danger); border: 1px solid #fecaca; }
+  .btn-danger:hover { background: var(--danger-soft); }
+  .btn-soft { background: var(--primary-soft); color: var(--primary); }
+  .btn-soft:hover { background: #e0e7ff; }
+
+  /* ===== 表格 ===== */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th {
+    text-align: left;
+    padding: 12px 16px;
+    color: var(--text-2);
+    font-weight: 600;
+    font-size: 12.5px;
+    background: #fafafa;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  td { padding: 13px 16px; border-bottom: 1px solid #f1f2f4; vertical-align: middle; }
+  tbody tr { transition: background .12s; }
+  tbody tr:hover { background: #f8faff; }
+  tbody tr:last-child td { border-bottom: none; }
+  .cell-title { font-weight: 600; }
+  .cell-sub { font-size: 12px; color: var(--text-3); margin-top: 2px; }
+  .cell-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  .book-cover {
+    width: 34px; height: 44px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff;
+    font-size: 14px; font-weight: 700;
+    box-shadow: 0 2px 6px rgba(0,0,0,.18);
+    flex-shrink: 0;
+  }
+  .book-cell { display: flex; align-items: center; gap: 12px; min-width: 220px; }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .badge-green { background: var(--success-soft); color: #047857; }
+  .badge-blue { background: #eff6ff; color: #1d4ed8; }
+  .badge-amber { background: var(--warning-soft); color: #b45309; }
+  .badge-red { background: var(--danger-soft); color: #b91c1c; }
+  .badge-gray { background: #f3f4f6; color: #4b5563; }
+
+  .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+
+  .empty {
+    text-align: center;
+    padding: 52px 20px;
+    color: var(--text-3);
+  }
+  .empty .empty-icon { font-size: 42px; margin-bottom: 10px; }
+  .empty p { font-size: 13.5px; }
+
+  .table-count { font-size: 12.5px; color: var(--text-3); padding: 10px 16px; border-top: 1px solid #f1f2f4; }
+
+  /* ===== 分类卡片 ===== */
+  .cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; }
+  .cat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .cat-card:hover { border-color: var(--primary); box-shadow: var(--shadow); }
+  .cat-icon {
+    width: 42px; height: 42px;
+    border-radius: 10px;
+    background: var(--primary-soft);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+  }
+  .cat-name { font-weight: 600; font-size: 14px; }
+  .cat-count { font-size: 12px; color: var(--text-3); margin-top: 2px; }
+  .cat-del {
+    margin-left: auto;
+    border: none; background: none;
+    color: var(--text-3);
+    cursor: pointer;
+    font-size: 16px;
+    padding: 4px;
+    border-radius: 6px;
+  }
+  .cat-del:hover { color: var(--danger); background: var(--danger-soft); }
+
+  /* ===== 弹窗 ===== */
+  .modal-mask {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, .5);
+    backdrop-filter: blur(3px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 20px;
+  }
+  .modal-mask.show { display: flex; }
+  .modal {
+    background: var(--card);
+    border-radius: 16px;
+    width: 100%;
+    max-width: 460px;
+    max-height: 88vh;
+    overflow-y: auto;
+    box-shadow: var(--shadow-lg);
+    animation: popIn .2s ease;
+  }
+  @keyframes popIn { from { opacity: 0; transform: scale(.96) translateY(8px); } to { opacity: 1; transform: none; } }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 22px 0;
+  }
+  .modal-head h3 { font-size: 16px; font-weight: 700; }
+  .modal-close {
+    border: none; background: var(--bg);
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 15px;
+    color: var(--text-2);
+  }
+  .modal-close:hover { background: var(--danger-soft); color: var(--danger); }
+  .modal-body { padding: 18px 22px; }
+  .modal-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 0 22px 20px;
+  }
+  .form-group { margin-bottom: 14px; }
+  .form-group label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-2);
+    margin-bottom: 6px;
+  }
+  .form-group label .req { color: var(--danger); margin-left: 2px; }
+  .form-group input, .form-group select, .form-group textarea {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 13.5px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+    background: #fff;
+  }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(79,70,229,.12);
+  }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  .confirm-text { font-size: 14px; color: var(--text-2); line-height: 1.7; }
+  .confirm-text b { color: var(--text); }
+
+  /* ===== Toast ===== */
+  .toast-wrap {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 200;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .toast {
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: var(--shadow-lg);
+    padding: 13px 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13.5px;
+    font-weight: 500;
+    min-width: 230px;
+    max-width: 340px;
+    animation: toastIn .25s ease;
+    border-left: 4px solid var(--success);
+  }
+  .toast.error { border-left-color: var(--danger); }
+  .toast.warn { border-left-color: var(--warning); }
+  @keyframes toastIn { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+  .toast.out { animation: toastOut .25s ease forwards; }
+  @keyframes toastOut { to { opacity: 0; transform: translateX(24px); } }
+
+  /* ===== 响应式 ===== */
+  @media (max-width: 900px) {
+    body { flex-direction: column; }
+    .sidebar {
+      width: 100%;
+      flex-direction: row;
+      align-items: center;
+      padding: 10px 12px;
+      overflow-x: auto;
+      gap: 6px;
+    }
+    .logo { padding: 0 10px 0 0; font-size: 16px; }
+    .logo .logo-icon { width: 32px; height: 32px; font-size: 16px; }
+    .nav-item { padding: 8px 12px; }
+    .sidebar-foot { display: none; }
+    .topbar { padding: 0 16px; }
+    .content { padding: 16px 14px 32px; }
+  }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 999px; }
+  ::-webkit-scrollbar-thumb:hover { background: #9ca3af; }
+  ::-webkit-scrollbar-track { background: transparent; }
+</style>
+</head>
+<body>
+
+<!-- ==================== 侧边栏 ==================== -->
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-icon">📚</div>
+    知书阁
+  </div>
+  <div class="nav-item active" data-view="dashboard">
+    <span class="nav-icon">🏠</span>仪表盘
+  </div>
+  <div class="nav-item" data-view="books">
+    <span class="nav-icon">📖</span>图书管理
+  </div>
+  <div class="nav-item" data-view="records">
+    <span class="nav-icon">🔄</span>借阅管理
+    <span class="nav-badge" id="overdueBadge" style="display:none">0</span>
+  </div>
+  <div class="nav-item" data-view="members">
+    <span class="nav-icon">👥</span>会员管理
+  </div>
+  <div class="nav-item" data-view="categories">
+    <span class="nav-icon">🏷️</span>分类管理
+  </div>
+  <div class="sidebar-foot">知书阁 v1.0 · 数据保存在浏览器本地</div>
+</aside>
+
+<!-- ==================== 主区域 ==================== -->
+<div class="main">
+  <div class="topbar">
+    <div>
+      <h1 id="viewTitle">仪表盘</h1>
+      <div class="sub" id="viewSub">馆藏与借阅情况总览</div>
+    </div>
+    <div class="topbar-right">
+      <div class="date-chip" id="todayChip"></div>
+      <div class="admin-chip">
+        <div class="admin-avatar">管</div>
+        <div class="admin-info">
+          <div class="name">图书管理员</div>
+          <div class="role">Administrator</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- 仪表盘 -->
+    <section class="view active" id="view-dashboard">
+      <div class="stats-grid" id="statCards"></div>
+      <div class="dash-cols">
+        <div class="panel">
+          <div class="panel-head">
+            <h3>📊 各分类馆藏分布</h3>
+            <span class="hint">按馆藏总量统计</span>
+          </div>
+          <div class="panel-body" id="categoryChart"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <h3>🔥 热门图书排行</h3>
+            <span class="hint">按累计借阅次数</span>
+          </div>
+          <div class="panel-body">
+            <ul class="mini-list" id="hotBooks"></ul>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h3>🕒 最近借阅动态</h3>
+          <span class="hint">最近 8 条借阅记录</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>图书</th><th>借阅人</th><th>借出日期</th><th>应还日期</th><th>状态</th></tr>
+            </thead>
+            <tbody id="recentRecords"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 图书管理 -->
+    <section class="view" id="view-books">
+      <div class="toolbar">
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="bookSearch" placeholder="搜索书名 / 作者 / ISBN…">
+        </div>
+        <select class="filter" id="bookCategoryFilter">
+          <option value="">全部分类</option>
+        </select>
+        <select class="filter" id="bookStatusFilter">
+          <option value="">全部状态</option>
+          <option value="available">可借阅</option>
+          <option value="partial">部分可借</option>
+          <option value="out">已借完</option>
+        </select>
+        <div class="spacer"></div>
+        <button class="btn btn-primary" id="btnAddBook">＋ 添加图书</button>
+      </div>
+      <div class="panel">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>图书信息</th><th>分类</th><th>馆藏</th><th>可借</th><th>状态</th><th>操作</th></tr>
+            </thead>
+            <tbody id="bookTable"></tbody>
+          </table>
+        </div>
+        <div class="table-count" id="bookCount"></div>
+      </div>
+    </section>
+
+    <!-- 借阅管理 -->
+    <section class="view" id="view-records">
+      <div class="toolbar">
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="recordSearch" placeholder="搜索书名 / 借阅人…">
+        </div>
+        <select class="filter" id="recordStatusFilter">
+          <option value="">全部状态</option>
+          <option value="借出中">借出中</option>
+          <option value="已逾期">已逾期</option>
+          <option value="已归还">已归还</option>
+        </select>
+        <div class="spacer"></div>
+        <button class="btn btn-primary" id="btnBorrow">＋ 新增借阅</button>
+      </div>
+      <div class="panel">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>图书</th><th>借阅人</th><th>借出日期</th><th>应还日期</th><th>实际归还</th><th>状态</th><th>操作</th></tr>
+            </thead>
+            <tbody id="recordTable"></tbody>
+          </table>
+        </div>
+        <div class="table-count" id="recordCount"></div>
+      </div>
+    </section>
+
+    <!-- 会员管理 -->
+    <section class="view" id="view-members">
+      <div class="toolbar">
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="memberSearch" placeholder="搜索姓名 / 电话 / 邮箱…">
+        </div>
+        <select class="filter" id="memberTypeFilter">
+          <option value="">全部类型</option>
+          <option value="学生">学生</option>
+          <option value="教师">教师</option>
+          <option value="普通读者">普通读者</option>
+        </select>
+        <div class="spacer"></div>
+        <button class="btn btn-primary" id="btnAddMember">＋ 添加会员</button>
+      </div>
+      <div class="panel">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>会员</th><th>类型</th><th>联系方式</th><th>注册日期</th><th>当前借阅</th><th>状态</th><th>操作</th></tr>
+            </thead>
+            <tbody id="memberTable"></tbody>
+          </table>
+        </div>
+        <div class="table-count" id="memberCount"></div>
+      </div>
+    </section>
+
+    <!-- 分类管理 -->
+    <section class="view" id="view-categories">
+      <div class="toolbar">
+        <div class="search-box">
+          <span class="search-icon">🏷️</span>
+          <input type="text" id="catInput" placeholder="输入新分类名称…">
+        </div>
+        <button class="btn btn-primary" id="btnAddCat">＋ 添加分类</button>
+        <div class="spacer"></div>
+        <span class="hint" style="font-size:12.5px;color:var(--text-3)">分类下有图书时不可删除</span>
+      </div>
+      <div class="cat-grid" id="catGrid"></div>
+    </section>
+
+  </div>
+</div>
+
+<!-- ==================== 弹窗容器 ==================== -->
+<div class="modal-mask" id="modalMask">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="modalTitle">标题</h3>
+      <button class="modal-close" id="modalClose">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-foot" id="modalFoot"></div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ==================== 数据层 ==================== */
+  const STORAGE_KEY = 'zhishuge-lib-v1';
+  const BORROW_DAYS = 30;
+  const COVER_COLORS = ['#6366f1', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6'];
+
+  function seedData() {
+    const now = Date.now();
+    const day = 86400000;
+    const books = [
+      { id: 'b1', isbn: '978-7-02-000220-7', title: '红楼梦', author: '曹雪芹', category: '文学', publisher: '人民文学出版社', year: 1996, total: 5 },
+      { id: 'b2', isbn: '978-7-5442-7658-8', title: '活着', author: '余华', category: '文学', publisher: '作家出版社', year: 2012, total: 4 },
+      { id: 'b3', isbn: '978-7-115-51470-5', title: '深入理解计算机系统', author: 'Randal E. Bryant', category: '科技', publisher: '机械工业出版社', year: 2019, total: 3 },
+      { id: 'b4', isbn: '978-7-111-66733-0', title: '算法导论', author: 'Thomas H. Cormen', category: '科技', publisher: '机械工业出版社', year: 2021, total: 3 },
+      { id: 'b5', isbn: '978-7-101-07909-6', title: '史记', author: '司马迁', category: '历史', publisher: '中华书局', year: 2011, total: 6 },
+      { id: 'b6', isbn: '978-7-108-07452-3', title: '万历十五年', author: '黄仁宇', category: '历史', publisher: '生活·读书·新知三联书店', year: 2022, total: 3 },
+      { id: 'b7', isbn: '978-7-5212-0905-6', title: '艺术的故事', author: '贡布里希', category: '艺术', publisher: '广西美术出版社', year: 2019, total: 2 },
+      { id: 'b8', isbn: '978-7-107-31593-6', title: '给教师的建议', author: '苏霍姆林斯基', category: '教育', publisher: '教育科学出版社', year: 2018, total: 4 },
+      { id: 'b9', isbn: '978-7-5391-6699-5', title: '窗边的小豆豆', author: '黑柳彻子', category: '少儿', publisher: '南海出版公司', year: 2019, total: 6 },
+      { id: 'b10', isbn: '978-7-5086-9538-2', title: '三体（全集）', author: '刘慈欣', category: '文学', publisher: '中信出版社', year: 2020, total: 5 },
+      { id: 'b11', isbn: '978-7-302-53985-2', title: 'Python编程：从入门到实践', author: 'Eric Matthes', category: '科技', publisher: '人民邮电出版社', year: 2020, total: 5 },
+      { id: 'b12', isbn: '978-7-5699-2026-9', title: '小王子', author: '圣埃克苏佩里', category: '少儿', publisher: '北京联合出版公司', year: 2018, total: 7 }
+    ];
+    const members = [
+      { id: 'm1', name: '王小明', phone: '138****1234', email: 'wangxm@mail.com', type: '学生', joinedAt: now - 320 * day, status: '正常' },
+      { id: 'm2', name: '李老师', phone: '139****5678', email: 'lihua@school.edu.cn', type: '教师', joinedAt: now - 200 * day, status: '正常' },
+      { id: 'm3', name: '张伟', phone: '137****9012', email: 'zhangwei@mail.com', type: '普通读者', joinedAt: now - 150 * day, status: '正常' },
+      { id: 'm4', name: '陈小雨', phone: '136****3456', email: 'chenxy@mail.com', type: '学生', joinedAt: now - 90 * day, status: '正常' },
+      { id: 'm5', name: '赵敏', phone: '135****7890', email: 'zhaomin@mail.com', type: '普通读者', joinedAt: now - 40 * day, status: '正常' },
+      { id: 'm6', name: '刘教授', phone: '133****2468', email: 'liuliu@school.edu.cn', type: '教师', joinedAt: now - 400 * day, status: '停用' }
+    ];
+    const records = [
+      { id: 'r1', bookId: 'b1', memberId: 'm1', borrowDate: now - 12 * day, dueDate: now + 18 * day, returnDate: null },
+      { id: 'r2', bookId: 'b3', memberId: 'm2', borrowDate: now - 8 * day, dueDate: now + 22 * day, returnDate: null },
+      { id: 'r3', bookId: 'b10', memberId: 'm3', borrowDate: now - 40 * day, dueDate: now - 10 * day, returnDate: null },
+      { id: 'r4', bookId: 'b7', memberId: 'm4', borrowDate: now - 35 * day, dueDate: now - 5 * day, returnDate: null },
+      { id: 'r5', bookId: 'b2', memberId: 'm5', borrowDate: now - 60 * day, dueDate: now - 30 * day, returnDate: now - 32 * day },
+      { id: 'r6', bookId: 'b12', memberId: 'm4', borrowDate: now - 25 * day, dueDate: now - 5 * day, returnDate: now - 6 * day },
+      { id: 'r7', bookId: 'b11', memberId: 'm1', borrowDate: now - 3 * day, dueDate: now + 27 * day, returnDate: null },
+      { id: 'r8', bookId: 'b9', memberId: 'm5', borrowDate: now - 70 * day, dueDate: now - 40 * day, returnDate: now - 45 * day },
+      { id: 'r9', bookId: 'b5', memberId: 'm3', borrowDate: now - 1 * day, dueDate: now + 29 * day, returnDate: null },
+      { id: 'r10', bookId: 'b4', memberId: 'm2', borrowDate: now - 50 * day, dueDate: now - 20 * day, returnDate: now - 21 * day }
+    ];
+    return {
+      categories: ['文学', '科技', '历史', '艺术', '教育', '少儿', '其他'],
+      books, members, records,
+      seq: 1
+    };
+  }
+
+  let state = null;
+  function load() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) { state = JSON.parse(raw); return; }
+    } catch (e) { /* ignore */ }
+    state = seedData();
+    save();
+  }
+  function save() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+  function resetData() {
+    state = seedData();
+    save();
+    renderAll();
+    toast('已恢复示例数据', 'success');
+  }
+
+  /* ==================== 工具函数 ==================== */
+  const $ = (sel) => document.querySelector(sel);
+  const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+  function uid(prefix) {
+    return prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+  function fmtDate(ts) {
+    const d = new Date(ts);
+    const p = (n) => String(n).padStart(2, '0');
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }
+  function todayStr() { return fmtDate(Date.now()); }
+  function escapeHtml(s) {
+    return String(s ?? '').replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+  function coverColor(id) {
+    let h = 0;
+    for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    return COVER_COLORS[h % COVER_COLORS.length];
+  }
+  function toast(msg, type) {
+    const el = document.createElement('div');
+    el.className = 'toast' + (type ? ' ' + type : '');
+    el.innerHTML = (type === 'error' ? '⚠️ ' : type === 'warn' ? '⚠️ ' : '✅ ') + escapeHtml(msg);
+    $('#toastWrap').appendChild(el);
+    setTimeout(() => {
+      el.classList.add('out');
+      setTimeout(() => el.remove(), 300);
+    }, 2600);
+  }
+
+  /* ==================== 派生数据 ==================== */
+  function bookAvailable(book) {
+    const active = state.records.filter(r => r.bookId === book.id && !r.returnDate).length;
+    return Math.max(0, book.total - active);
+  }
+  function bookStatus(book) {
+    const av = bookAvailable(book);
+    if (av === 0) return { key: 'out', label: '已借完', cls: 'badge-red' };
+    if (av < book.total) return { key: 'partial', label: '部分可借', cls: 'badge-amber' };
+    return { key: 'available', label: '可借阅', cls: 'badge-green' };
+  }
+  function recordStatus(r) {
+    if (r.returnDate) return { key: '已归还', label: '已归还', cls: 'badge-gray' };
+    if (r.dueDate < Date.now()) return { key: '已逾期', label: '已逾期', cls: 'badge-red' };
+    return { key: '借出中', label: '借出中', cls: 'badge-blue' };
+  }
+  function activeRecordsOf(memberId) {
+    return state.records.filter(r => r.memberId === memberId && !r.returnDate);
+  }
+  function overdueCount() {
+    return state.records.filter(r => !r.returnDate && r.dueDate < Date.now()).length;
+  }
+  function findBook(id) { return state.books.find(b => b.id === id); }
+  function findMember(id) { return state.members.find(m => m.id === id); }
+  function borrowCountOf(bookId) {
+    return state.records.filter(r => r.bookId === bookId).length;
+  }
+
+  /* ==================== 视图切换 ==================== */
+  const VIEW_META = {
+    dashboard: { title: '仪表盘', sub: '馆藏与借阅情况总览' },
+    books:      { title: '图书管理', sub: '图书的增删改查与借还操作' },
+    records:    { title: '借阅管理', sub: '借阅记录的登记与归还管理' },
+    members:    { title: '会员管理', sub: '读者会员信息的维护' },
+    categories: { title: '分类管理', sub: '图书分类的维护' }
+  };
+  let currentView = 'dashboard';
+
+  function switchView(view) {
+    currentView = view;
+    $$('.nav-item').forEach(el => el.classList.toggle('active', el.dataset.view === view));
+    $$('.view').forEach(el => el.classList.toggle('active', el.id === 'view-' + view));
+    $('#viewTitle').textContent = VIEW_META[view].title;
+    $('#viewSub').textContent = VIEW_META[view].sub;
+    renderView(view);
+  }
+  $$('.nav-item').forEach(el => el.addEventListener('click', () => switchView(el.dataset.view)));
+
+  /* ==================== 渲染入口 ==================== */
+  function renderAll() { renderView(currentView); }
+  function renderView(view) {
+    if (view === 'dashboard') renderDashboard();
+    if (view === 'books') renderBooks();
+    if (view === 'records') renderRecords();
+    if (view === 'members') renderMembers();
+    if (view === 'categories') renderCategories();
+    updateOverdueBadge();
+  }
+
+  function updateOverdueBadge() {
+    const n = overdueCount();
+    const badge = $('#overdueBadge');
+    badge.style.display = n > 0 ? '' : 'none';
+    badge.textContent = n;
+  }
+
+  /* ==================== 仪表盘 ==================== */
+  function renderDashboard() {
+    const totalBooks = state.books.reduce((s, b) => s + b.total, 0);
+    const available = state.books.reduce((s, b) => s + bookAvailable(b), 0);
+    const borrowed = state.records.filter(r => !r.returnDate).length;
+    const activeMembers = state.members.filter(m => m.status === '正常').length;
+    const overdue = overdueCount();
+
+    $('#statCards').innerHTML = [
+      ['📚', 'i1', totalBooks, '藏书总量', '共 ' + state.books.length + ' 种图书'],
+      ['✅', 'i2', available, '在馆可借', '当前可借阅册数'],
+      ['📤', 'i3', borrowed, '借出中', '未归还的借阅'],
+      ['👥', 'i4', activeMembers, '在册会员', '共 ' + state.members.length + ' 名会员'],
+      ['⏰', 'i5', overdue, '逾期未还', '需及时催还']
+    ].map(([icon, cls, val, label, trend]) => `
+      <div class="stat-card">
+        <div class="stat-icon ${cls}">${icon}</div>
+        <div>
+          <div class="stat-value">${val}</div>
+          <div class="stat-label">${label}</div>
+          <div class="stat-trend">${trend}</div>
+        </div>
+      </div>`).join('');
+
+    /* 分类分布图 */
+    const maxCat = Math.max(1, ...state.categories.map(c =>
+      state.books.filter(b => b.category === c).reduce((s, b) => s + b.total, 0)));
+    $('#categoryChart').innerHTML = state.categories.map(c => {
+      const cnt = state.books.filter(b => b.category === c).reduce((s, b) => s + b.total, 0);
+      const pct = cnt === 0 ? 0 : Math.round(cnt / maxCat * 100);
+      return `<div class="chart-row">
+        <span class="cname">${escapeHtml(c)}</span>
+        <div class="chart-track"><div class="chart-fill" style="width:${Math.max(pct, cnt > 0 ? 4 : 0)}%"></div></div>
+        <span class="cval">${cnt}</span>
+      </div>`;
+    }).join('');
+
+    /* 热门图书 */
+    const hot = [...state.books]
+      .sort((a, b) => borrowCountOf(b.id) - borrowCountOf(a.id))
+      .slice(0, 5);
+    $('#hotBooks').innerHTML = hot.length
+      ? hot.map((b, i) => `
+        <li>
+          <span class="rank ${i < 3 ? 'top' : ''}">${i + 1}</span>
+          <div class="ml-main">
+            <div class="ml-title">${escapeHtml(b.title)}</div>
+            <div class="ml-sub">${escapeHtml(b.author)} · ${escapeHtml(b.category)}</div>
+          </div>
+          <span class="ml-count">${borrowCountOf(b.id)} 次</span>
+        </li>`).join('')
+      : '<li style="color:var(--text-3)">暂无借阅数据</li>';
+
+    /* 最近动态 */
+    const recent = [...state.records]
+      .sort((a, b) => b.borrowDate - a.borrowDate)
+      .slice(0, 8);
+    $('#recentRecords').innerHTML = recent.length
+      ? recent.map(r => {
+        const b = findBook(r.bookId), m = findMember(r.memberId);
+        if (!b || !m) return '';
+        const st = recordStatus(r);
+        return `<tr>
+          <td><span class="cell-title">${escapeHtml(b.title)}</span></td>
+          <td>${escapeHtml(m.name)}</td>
+          <td>${fmtDate(r.borrowDate)}</td>
+          <td>${fmtDate(r.dueDate)}</td>
+          <td><span class="badge ${st.cls}"><span class="dot" style="background:currentColor"></span>${st.label}</span></td>
+        </tr>`;
+      }).join('')
+      : `<tr><td colspan="5"><div class="empty"><div class="empty-icon">🍃</div><p>暂无借阅记录</p></div></td></tr>`;
+  }
+
+  /* ==================== 图书管理 ==================== */
+  function filteredBooks() {
+    const q = $('#bookSearch').value.trim().toLowerCase();
+    const cat = $('#bookCategoryFilter').value;
+    const st = $('#bookStatusFilter').value;
+    return state.books.filter(b => {
+      if (q && !(b.title.toLowerCase().includes(q) ||
+                 b.author.toLowerCase().includes(q) ||
+                 b.isbn.toLowerCase().includes(q) ||
+                 b.publisher.toLowerCase().includes(q))) return false;
+      if (cat && b.category !== cat) return false;
+      if (st && bookStatus(b).key !== st) return false;
+      return true;
+    });
+  }
+
+  function renderBooks() {
+    fillCategorySelect('#bookCategoryFilter');
+    const list = filteredBooks();
+    $('#bookTable').innerHTML = list.length
+      ? list.map(b => {
+        const st = bookStatus(b);
+        const av = bookAvailable(b);
+        return `<tr>
+          <td>
+            <div class="book-cell">
+              <div class="book-cover" style="background:${coverColor(b.id)}">${escapeHtml(b.title.slice(0, 1))}</div>
+              <div>
+                <div class="cell-title">${escapeHtml(b.title)}</div>
+                <div class="cell-sub">${escapeHtml(b.author)} · ${escapeHtml(b.publisher)} (${b.year})</div>
+                <div class="cell-sub">ISBN ${escapeHtml(b.isbn)}</div>
+              </div>
+            </div>
+          </td>
+          <td><span class="badge badge-blue">${escapeHtml(b.category)}</span></td>
+          <td>${b.total} 册</td>
+          <td><b style="color:${av === 0 ? 'var(--danger)' : 'var(--success)'}">${av}</b> 册</td>
+          <td><span class="badge ${st.cls}"><span class="dot" style="background:currentColor"></span>${st.label}</span></td>
+          <td>
+            <div class="cell-actions">
+              <button class="btn btn-sm btn-success" data-act="borrow" data-id="${b.id}" ${av === 0 ? 'disabled style="opacity:.4;cursor:not-allowed"' : ''}>借出</button>
+              <button class="btn btn-sm btn-soft" data-act="edit" data-id="${b.id}">编辑</button>
+              <button class="btn btn-sm btn-danger" data-act="del" data-id="${b.id}">删除</button>
+            </div>
+          </td>
+        </tr>`;
+      }).join('')
+      : `<tr><td colspan="6"><div class="empty"><div class="empty-icon">📭</div><p>没有符合条件的图书</p></div></td></tr>`;
+    $('#bookCount').textContent = '共 ' + list.length + ' 种图书';
+  }
+
+  function fillCategorySelect(sel) {
+    const el = $(sel);
+    if (!el) return;
+    const val = el.value;
+    el.innerHTML = '<option value="">全部分类</option>' +
+      state.categories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+    el.value = val;
+  }
+
+  /* ==================== 借阅管理 ==================== */
+  function filteredRecords() {
+    const q = $('#recordSearch').value.trim().toLowerCase();
+    const st = $('#recordStatusFilter').value;
+    return [...state.records].sort((a, b) => b.borrowDate - a.borrowDate).filter(r => {
+      const b = findBook(r.bookId), m = findMember(r.memberId);
+      if (q && !((b && b.title.toLowerCase().includes(q)) || (m && m.name.toLowerCase().includes(q)))) return false;
+      if (st && recordStatus(r).key !== st) return false;
+      return true;
+    });
+  }
+
+  function renderRecords() {
+    const list = filteredRecords();
+    $('#recordTable').innerHTML = list.length
+      ? list.map(r => {
+        const b = findBook(r.bookId), m = findMember(r.memberId);
+        if (!b || !m) return '';
+        const st = recordStatus(r);
+        const overdueDays = !r.returnDate && r.dueDate < Date.now()
+          ? Math.floor((Date.now() - r.dueDate) / 86400000) : 0;
+        return `<tr>
+          <td>
+            <div class="cell-title">${escapeHtml(b.title)}</div>
+            <div class="cell-sub">${escapeHtml(b.author)}</div>
+          </td>
+          <td>${escapeHtml(m.name)}<div class="cell-sub">${escapeHtml(m.type)}</div></td>
+          <td>${fmtDate(r.borrowDate)}</td>
+          <td>${fmtDate(r.dueDate)}${overdueDays > 0 ? `<div class="cell-sub" style="color:var(--danger)">超期 ${overdueDays} 天</div>` : ''}</td>
+          <td>${r.returnDate ? fmtDate(r.returnDate) : '<span style="color:var(--text-3)">—</span>'}</td>
+          <td><span class="badge ${st.cls}"><span class="dot" style="background:currentColor"></span>${st.label}</span></td>
+          <td>
+            <div class="cell-actions">
+              ${!r.returnDate ? `<button class="btn btn-sm btn-success" data-act="return" data-id="${r.id}">归还</button>` : ''}
+              <button class="btn btn-sm btn-danger" data-act="del" data-id="${r.id}">删除</button>
+            </div>
+          </td>
+        </tr>`;
+      }).join('')
+      : `<tr><td colspan="7"><div class="empty"><div class="empty-icon">📭</div><p>没有符合条件的借阅记录</p></div></td></tr>`;
+    $('#recordCount').textContent = '共 ' + list.length + ' 条记录';
+  }
+
+  /* ==================== 会员管理 ==================== */
+  function filteredMembers() {
+    const q = $('#memberSearch').value.trim().toLowerCase();
+    const t = $('#memberTypeFilter').value;
+    return state.members.filter(m => {
+      if (q && !(m.name.toLowerCase().includes(q) ||
+                 m.phone.toLowerCase().includes(q) ||
+                 m.email.toLowerCase().includes(q))) return false;
+      if (t && m.type !== t) return false;
+      return true;
+    });
+  }
+
+  function renderMembers() {
+    const list = filteredMembers();
+    $('#memberTable').innerHTML = list.length
+      ? list.map(m => {
+        const active = activeRecordsOf(m.id).length;
+        const overdue = activeRecordsOf(m.id).filter(r => r.dueDate < Date.now()).length;
+        return `<tr>
+          <td>
+            <div class="book-cell">
+              <div class="book-cover" style="background:${coverColor(m.id)};border-radius:50%;width:38px;height:38px">${escapeHtml(m.name.slice(0, 1))}</div>
+              <div>
+                <div class="cell-title">${escapeHtml(m.name)}</div>
+                <div class="cell-sub">ID: ${escapeHtml(m.id)}</div>
+              </div>
+            </div>
+          </td>
+          <td><span class="badge badge-blue">${escapeHtml(m.type)}</span></td>
+          <td>
+            <div>${escapeHtml(m.phone)}</div>
+            <div class="cell-sub">${escapeHtml(m.email)}</div>
+          </td>
+          <td>${fmtDate(m.joinedAt)}</td>
+          <td>
+            <b>${active}</b> 本
+            ${overdue > 0 ? `<div class="cell-sub" style="color:var(--danger)">其中 ${overdue} 本逾期</div>` : ''}
+          </td>
+          <td><span class="badge ${m.status === '正常' ? 'badge-green' : 'badge-gray'}"><span class="dot" style="background:currentColor"></span>${escapeHtml(m.status)}</span></td>
+          <td>
+            <div class="cell-actions">
+              <button class="btn btn-sm btn-soft" data-act="edit" data-id="${m.id}">编辑</button>
+              <button class="btn btn-sm ${m.status === '正常' ? 'btn-danger' : 'btn-success'}" data-act="toggle" data-id="${m.id}">${m.status === '正常' ? '停用' : '启用'}</button>
+              <button class="btn btn-sm btn-danger" data-act="del" data-id="${m.id}">删除</button>
+            </div>
+          </td>
+        </tr>`;
+      }).join('')
+      : `<tr><td colspan="7"><div class="empty"><div class="empty-icon">👤</div><p>没有符合条件的会员</p></div></td></tr>`;
+    $('#memberCount').textContent = '共 ' + list.length + ' 名会员';
+  }
+
+  /* ==================== 分类管理 ==================== */
+  function renderCategories() {
+    $('#catGrid').innerHTML = state.categories.map((c, i) => {
+      const cnt = state.books.filter(b => b.category === c).length;
+      const icons = ['📖', '💻', '🏛️', '🎨', '🎓', '🧒', '📦'];
+      return `<div class="cat-card">
+        <div class="cat-icon">${icons[i % icons.length]}</div>
+        <div>
+          <div class="cat-name">${escapeHtml(c)}</div>
+          <div class="cat-count">${cnt} 种图书</div>
+        </div>
+        <button class="cat-del" data-act="delcat" data-name="${escapeHtml(c)}" title="删除分类">🗑️</button>
+      </div>`;
+    }).join('');
+  }
+
+  /* ==================== 弹窗系统 ==================== */
+  const mask = $('#modalMask');
+  function openModal(title, bodyHtml, footHtml) {
+    $('#modalTitle').textContent = title;
+    $('#modalBody').innerHTML = bodyHtml;
+    $('#modalFoot').innerHTML = footHtml;
+    mask.classList.add('show');
+    const first = $('#modalBody input, #modalBody select');
+    if (first) setTimeout(() => first.focus(), 60);
+  }
+  function closeModal() { mask.classList.remove('show'); }
+  $('#modalClose').addEventListener('click', closeModal);
+  mask.addEventListener('click', (e) => { if (e.target === mask) closeModal(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+  function confirmDialog(title, html, onOk) {
+    openModal(title, html,
+      `<button class="btn btn-ghost" id="cfmCancel">取消</button>
+       <button class="btn btn-primary" id="cfmOk" style="background:var(--danger);box-shadow:0 3px 10px rgba(239,68,68,.3)">确认</button>`);
+    $('#cfmCancel').onclick = closeModal;
+    $('#cfmOk').onclick = () => { closeModal(); onOk(); };
+  }
+
+  /* ==================== 图书表单 ==================== */
+  function openBookModal(book) {
+    const isEdit = !!book;
+    const b = book || { title: '', author: '', isbn: '', category: state.categories[0] || '', publisher: '', year: new Date().getFullYear(), total: 1 };
+    const catOpts = state.categories.map(c =>
+      `<option value="${escapeHtml(c)}" ${c === b.category ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('');
+    openModal(isEdit ? '编辑图书' : '添加图书', `
+      <div class="form-group"><label>书名<span class="req">*</span></label><input id="fTitle" value="${escapeHtml(b.title)}" placeholder="请输入书名"></div>
+      <div class="form-row">
+        <div class="form-group"><label>作者<span class="req">*</span></label><input id="fAuthor" value="${escapeHtml(b.author)}" placeholder="作者姓名"></div>
+        <div class="form-group"><label>分类<span class="req">*</span></label><select id="fCategory">${catOpts}</select></div>
+      </div>
+      <div class="form-group"><label>ISBN</label><input id="fIsbn" value="${escapeHtml(b.isbn)}" placeholder="如 978-7-xxx-xxxxx-x"></div>
+      <div class="form-row">
+        <div class="form-group"><label>出版社</label><input id="fPublisher" value="${escapeHtml(b.publisher)}" placeholder="出版社名称"></div>
+        <div class="form-group"><label>出版年份</label><input id="fYear" type="number" value="${b.year}" min="1000" max="2100"></div>
+      </div>
+      <div class="form-group"><label>馆藏册数<span class="req">*</span></label><input id="fTotal" type="number" value="${b.total}" min="1" max="999"></div>
+    `, `<button class="btn btn-ghost" id="fCancel">取消</button>
+        <button class="btn btn-primary" id="fSave">${isEdit ? '保存修改' : '添加图书'}</button>`);
+
+    $('#fCancel').onclick = closeModal;
+    $('#fSave').onclick = () => {
+      const title = $('#fTitle').value.trim();
+      const author = $('#fAuthor').value.trim();
+      const category = $('#fCategory').value;
+      const total = parseInt($('#fTotal').value, 10);
+      if (!title) return toast('请输入书名', 'error');
+      if (!author) return toast('请输入作者', 'error');
+      if (!total || total < 1) return toast('馆藏册数至少为 1', 'error');
+
+      if (isEdit) {
+        const active = state.records.filter(r => r.bookId === b.id && !r.returnDate).length;
+        if (total < active) return toast(`该书当前借出 ${active} 册，馆藏不能少于借出数`, 'error');
+        Object.assign(b, {
+          title, author, category,
+          isbn: $('#fIsbn').value.trim(),
+          publisher: $('#fPublisher').value.trim(),
+          year: parseInt($('#fYear').value, 10) || new Date().getFullYear(),
+          total
+        });
+        toast('图书信息已更新');
+      } else {
+        state.books.push({
+          id: uid('b'), title, author, category,
+          isbn: $('#fIsbn').value.trim(),
+          publisher: $('#fPublisher').value.trim(),
+          year: parseInt($('#fYear').value, 10) || new Date().getFullYear(),
+          total
+        });
+        toast('《' + title + '》已入库');
+      }
+      save(); renderAll(); closeModal();
+    };
+  }
+
+  /* ==================== 会员表单 ==================== */
+  function openMemberModal(member) {
+    const isEdit = !!member;
+    const m = member || { name: '', phone: '', email: '', type: '普通读者', status: '正常' };
+    openModal(isEdit ? '编辑会员' : '添加会员', `
+      <div class="form-group"><label>姓名<span class="req">*</span></label><input id="fName" value="${escapeHtml(m.name)}" placeholder="会员姓名"></div>
+      <div class="form-group"><label>手机号</label><input id="fPhone" value="${escapeHtml(m.phone)}" placeholder="11 位手机号"></div>
+      <div class="form-group"><label>邮箱</label><input id="fEmail" value="${escapeHtml(m.email)}" placeholder="电子邮箱"></div>
+      <div class="form-row">
+        <div class="form-group"><label>会员类型</label>
+          <select id="fType">
+            <option ${m.type === '学生' ? 'selected' : ''}>学生</option>
+            <option ${m.type === '教师' ? 'selected' : ''}>教师</option>
+            <option ${m.type === '普通读者' ? 'selected' : ''}>普通读者</option>
+          </select>
+        </div>
+        <div class="form-group"><label>状态</label>
+          <select id="fStatus">
+            <option ${m.status === '正常' ? 'selected' : ''}>正常</option>
+            <option ${m.status === '停用' ? 'selected' : ''}>停用</option>
+          </select>
+        </div>
+      </div>
+    `, `<button class="btn btn-ghost" id="fCancel">取消</button>
+        <button class="btn btn-primary" id="fSave">${isEdit ? '保存修改' : '添加会员'}</button>`);
+
+    $('#fCancel').onclick = closeModal;
+    $('#fSave').onclick = () => {
+      const name = $('#fName').value.trim();
+      const phone = $('#fPhone').value.trim();
+      if (!name) return toast('请输入会员姓名', 'error');
+      if (phone && !/^1\d{10}$/.test(phone)) return toast('手机号格式不正确', 'error');
+      const data = {
+        name, phone,
+        email: $('#fEmail').value.trim(),
+        type: $('#fType').value,
+        status: $('#fStatus').value
+      };
+      if (isEdit) {
+        Object.assign(m, data);
+        toast('会员信息已更新');
+      } else {
+        state.members.push(Object.assign({ id: uid('m'), joinedAt: Date.now() }, data));
+        toast('会员「' + name + '」已添加');
+      }
+      save(); renderAll(); closeModal();
+    };
+  }
+
+  /* ==================== 借阅表单 ==================== */
+  function openBorrowModal(presetBookId) {
+    const borrowable = state.books.filter(b => bookAvailable(b) > 0);
+    if (!borrowable.length) return toast('当前没有可借阅的图书', 'error');
+    const okMembers = state.members.filter(m => m.status === '正常');
+    if (!okMembers.length) return toast('没有状态正常的会员，请先添加会员', 'error');
+
+    const bookOpts = borrowable.map(b =>
+      `<option value="${b.id}" ${b.id === presetBookId ? 'selected' : ''}>《${escapeHtml(b.title)}》 · ${escapeHtml(b.author)}（可借 ${bookAvailable(b)}）</option>`).join('');
+    const memberOpts = okMembers.map(m =>
+      `<option value="${m.id}">${escapeHtml(m.name)}（${escapeHtml(m.type)}）</option>`).join('');
+    const due = Date.now() + BORROW_DAYS * 86400000;
+
+    openModal('新增借阅', `
+      <div class="form-group"><label>选择图书<span class="req">*</span></label><select id="fBook">${bookOpts}</select></div>
+      <div class="form-group"><label>借阅人<span class="req">*</span></label><select id="fMember">${memberOpts}</select></div>
+      <div class="form-row">
+        <div class="form-group"><label>借出日期</label><input id="fBorrowDate" type="date" value="${todayStr()}"></div>
+        <div class="form-group"><label>应还日期</label><input id="fDueDate" type="date" value="${fmtDate(due)}"></div>
+      </div>
+      <div class="form-group" style="margin-bottom:0">
+        <label style="color:var(--text-3);font-weight:400">📌 借期默认 30 天，可手动调整应还日期</label>
+      </div>
+    `, `<button class="btn btn-ghost" id="fCancel">取消</button>
+        <button class="btn btn-primary" id="fSave">确认借出</button>`);
+
+    $('#fCancel').onclick = closeModal;
+    $('#fSave').onclick = () => {
+      const bookId = $('#fBook').value;
+      const memberId = $('#fMember').value;
+      const bd = new Date($('#fBorrowDate').value + 'T00:00:00').getTime();
+      const dd = new Date($('#fDueDate').value + 'T00:00:00').getTime();
+      if (isNaN(bd) || isNaN(dd)) return toast('请填写正确的日期', 'error');
+      if (dd <= bd) return toast('应还日期必须晚于借出日期', 'error');
+      const book = findBook(bookId);
+      if (!book || bookAvailable(book) <= 0) return toast('该书已无可借馆藏', 'error');
+
+      state.records.push({ id: uid('r'), bookId, memberId, borrowDate: bd, dueDate: dd, returnDate: null });
+      save(); renderAll(); closeModal();
+      const m = findMember(memberId);
+      toast('《' + book.title + '》已借给 ' + m.name);
+    };
+  }
+
+  /* ==================== 事件绑定 ==================== */
+  /* 工具栏 */
+  $('#btnAddBook').addEventListener('click', () => openBookModal(null));
+  $('#btnAddMember').addEventListener('click', () => openMemberModal(null));
+  $('#btnBorrow').addEventListener('click', () => openBorrowModal(null));
+  $('#btnAddCat').addEventListener('click', addCategory);
+  $('#catInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') addCategory(); });
+  function addCategory() {
+    const name = $('#catInput').value.trim();
+    if (!name) return toast('请输入分类名称', 'error');
+    if (state.categories.includes(name)) return toast('该分类已存在', 'warn');
+    state.categories.push(name);
+    $('#catInput').value = '';
+    save(); renderAll();
+    toast('分类「' + name + '」已添加');
+  }
+
+  /* 搜索 / 筛选 */
+  ['bookSearch', 'bookCategoryFilter', 'bookStatusFilter',
+   'recordSearch', 'recordStatusFilter',
+   'memberSearch', 'memberTypeFilter'].forEach(id => {
+    $('#' + id).addEventListener('input', renderAll);
+    $('#' + id).addEventListener('change', renderAll);
+  });
+
+  /* 表格操作（事件委托） */
+  $('#bookTable').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-act]');
+    if (!btn) return;
+    const act = btn.dataset.act, id = btn.dataset.id;
+    const book = findBook(id);
+    if (!book) return;
+    if (act === 'borrow') openBorrowModal(id);
+    if (act === 'edit') openBookModal(book);
+    if (act === 'del') {
+      const active = state.records.filter(r => r.bookId === id && !r.returnDate).length;
+      if (active > 0) return toast('该书有 ' + active + ' 条未归还借阅，不能删除', 'error');
+      confirmDialog('删除图书',
+        `<p class="confirm-text">确定要删除图书 <b>《${escapeHtml(book.title)}》</b> 吗？<br>该操作将同时移除其全部历史借阅记录，且不可恢复。</p>`,
+        () => {
+          state.books = state.books.filter(x => x.id !== id);
+          state.records = state.records.filter(r => r.bookId !== id);
+          save(); renderAll();
+          toast('图书已删除', 'warn');
+        });
+    }
+  });
+
+  $('#recordTable').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-act]');
+    if (!btn) return;
+    const act = btn.dataset.act, id = btn.dataset.id;
+    const rec = state.records.find(r => r.id === id);
+    if (!rec) return;
+    if (act === 'return') {
+      const book = findBook(rec.bookId), member = findMember(rec.memberId);
+      confirmDialog('归还图书',
+        `<p class="confirm-text">确认归还 <b>《${book ? escapeHtml(book.title) : '未知图书'}》</b>？<br>借阅人：${member ? escapeHtml(member.name) : '未知'}，应还日期 ${fmtDate(rec.dueDate)}${rec.dueDate < Date.now() ? '（已逾期）' : ''}</p>`,
+        () => {
+          rec.returnDate = Date.now();
+          save(); renderAll();
+          toast('已办理归还');
+        });
+    }
+    if (act === 'del') {
+      confirmDialog('删除记录',
+        `<p class="confirm-text">确定删除这条借阅记录吗？<br>${rec.returnDate ? '' : '<b>注意：该借阅尚未归还，删除后馆藏将直接恢复可借。</b>'}</p>`,
+        () => {
+          state.records = state.records.filter(r => r.id !== id);
+          save(); renderAll();
+          toast('记录已删除', 'warn');
+        });
+    }
+  });
+
+  $('#memberTable').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-act]');
+    if (!btn) return;
+    const act = btn.dataset.act, id = btn.dataset.id;
+    const member = findMember(id);
+    if (!member) return;
+    if (act === 'edit') openMemberModal(member);
+    if (act === 'toggle') {
+      member.status = member.status === '正常' ? '停用' : '正常';
+      save(); renderAll();
+      toast('会员「' + member.name + '」已' + member.status, member.status === '正常' ? 'success' : 'warn');
+    }
+    if (act === 'del') {
+      const active = activeRecordsOf(id);
+      if (active.length > 0) return toast('该会员有 ' + active.length + ' 本未归还图书，不能删除', 'error');
+      confirmDialog('删除会员',
+        `<p class="confirm-text">确定删除会员 <b>${escapeHtml(member.name)}</b> 吗？<br>其全部历史借阅记录将一并移除，且不可恢复。</p>`,
+        () => {
+          state.members = state.members.filter(x => x.id !== id);
+          state.records = state.records.filter(r => r.memberId !== id);
+          save(); renderAll();
+          toast('会员已删除', 'warn');
+        });
+    }
+  });
+
+  $('#catGrid').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-act="delcat"]');
+    if (!btn) return;
+    const name = btn.dataset.name;
+    const cnt = state.books.filter(b => b.category === name).length;
+    if (cnt > 0) return toast('该分类下有 ' + cnt + ' 种图书，不能删除', 'error');
+    confirmDialog('删除分类',
+      `<p class="confirm-text">确定删除分类 <b>${escapeHtml(name)}</b> 吗？</p>`,
+      () => {
+        state.categories = state.categories.filter(c => c !== name);
+        save(); renderAll();
+        toast('分类已删除', 'warn');
+      });
+  });
+
+  /* ==================== 初始化 ==================== */
+  load();
+  $('#todayChip').textContent = '📅 ' + new Date().toLocaleDateString('zh-CN', {
+    year: 'numeric', month: 'long', day: 'numeric', weekday: 'long'
+  });
+
+  /* 在侧边栏底部加一个“恢复示例数据”入口 */
+  const foot = document.querySelector('.sidebar-foot');
+  foot.style.cursor = 'pointer';
+  foot.title = '点击恢复示例数据';
+  foot.addEventListener('click', () => {
+    confirmDialog('恢复示例数据',
+      `<p class="confirm-text">将清空当前所有数据并恢复为示例数据，确定继续吗？</p>`,
+      resetData);
+  });
+
+  renderAll();
+})();
+</script>
+</body>
+</html>
